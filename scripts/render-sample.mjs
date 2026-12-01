@@ -1,12 +1,15 @@
-// Run from the repository root. Requires local Playwright Chromium and ffmpeg.
+// Requires local Playwright Chromium and ffmpeg on PATH.
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const output = process.argv[2] ?? '/workspace/qso-real/in-app-v4.mp3'
+const output = process.argv[2] ?? 'in-app-v4.mp3'
+const root = fileURLToPath(new URL('../', import.meta.url))
 const server = await createServer({
+  root,
   server: { host: '127.0.0.1', port: 0, hmr: false },
 })
 let browser
@@ -88,6 +91,7 @@ try {
     [...args, '-af', filter + ':print_format=json', '-f', 'null', '-'],
     { input, encoding: 'utf8' },
   )
+  if (measure.error) throw new Error('Could not run ffmpeg on PATH', { cause: measure.error })
   if (measure.status !== 0) throw Error(measure.stderr)
   const stats = JSON.parse(
     measure.stderr.slice(
