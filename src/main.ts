@@ -30,6 +30,14 @@ import {
 import { grade } from './exercises/scoring'
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T
+function readScore() {
+  try {
+    const stored = Number(localStorage.getItem('practice-score') ?? 0)
+    return Number.isSafeInteger(stored) && stored >= 0 ? stored : 0
+  } catch {
+    return 0
+  }
+}
 const state = { ...defaults },
   audio = new Audio(() => sync())
 let scene = scenes[0],
@@ -37,7 +45,7 @@ let scene = scenes[0],
   question = 0,
   backgroundWanted = true,
   difficulty = 0,
-  score = Number(localStorage.getItem('practice-score') ?? 0),
+  score = readScore(),
   done = false,
   elapsed = Date.now(),
   busy = false
@@ -268,7 +276,11 @@ function check(pick?: string) {
   if (result.ok && !done) {
     done = true
     score += result.bonus ? 2 : 1
-    localStorage.setItem('practice-score', String(score))
+    try {
+      localStorage.setItem('practice-score', String(score))
+    } catch {
+      // Persistence is optional; keep grading with the in-memory score.
+    }
     $('points').textContent = String(score)
   }
   $('feedback').innerHTML = result.ok
