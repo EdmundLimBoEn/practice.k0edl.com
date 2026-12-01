@@ -6,6 +6,7 @@
     "test": "vitest run tests/unit.test.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test:sample": "node --test tests/render-sample.test.mjs",
     "test:e2e": "playwright test",
     "shots": "node scripts/shots.mjs",
     "tts": "node scripts/generate-tts.mjs",

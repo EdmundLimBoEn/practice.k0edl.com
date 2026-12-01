@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 .env*
 .tts-cache/
+/in-app-v4.mp3
