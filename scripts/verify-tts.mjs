@@ -124,7 +124,10 @@ function loudness(path) {
 const rows = []
 let failed = false
 const ids = process.argv.slice(2)
-for (const q of clips.filter((c) => !ids.length || ids.includes(c.id))) {
+const selected = clips.filter((c) => !ids.length || ids.includes(c.id))
+const unknown = ids.filter((id) => !selected.some((c) => c.id === id))
+if (unknown.length) throw Error('Unknown clip ID(s): ' + unknown.join(', '))
+for (const q of selected) {
   const script = scripts.find((s) => s.id === q.id)
   const path = (ext) => 'public/audio/voice/' + q.files[ext]
   const [{ text: transcript }] = await Promise.all(
