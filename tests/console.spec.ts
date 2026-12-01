@@ -281,3 +281,48 @@ test('background QRM follows HF preference and stays off on FM and in the QRM dr
   await page.click('[data-scene="2"]')
   await expect(toggle).toBeChecked()
 })
+
+test('startup still renders when score storage read throws', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException('Storage denied', 'SecurityError')
+    }
+  })
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '40 m LSB Phone' })).toBeVisible()
+  await page.click('[data-drill="0"]')
+  await expect(page.locator('#points')).toHaveText('0')
+})
+
+for (const stored of ['not a number', 'NaN', '-1', '1.5', 'Infinity', '9007199254740992']) {
+  test(`malformed stored score "${stored}" falls back to zero instead of NaN or an invalid score`, async ({ page }) => {
+    await page.evaluate((value) => localStorage.setItem('practice-score', value), stored)
+    await page.reload()
+    await page.click('[data-drill="0"]')
+    await expect(page.locator('#points')).toHaveText('0')
+    await page.click('#pickLSB')
+    await expect(page.locator('#points')).toHaveText('1')
+  })
+}
+
+test('grading still updates in-memory score when storage write fails', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('practice-score', '7'))
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Storage denied', 'QuotaExceededError')
+    }
+  })
+  await page.reload()
+  await page.click('[data-drill="0"]')
+  await expect(page.locator('#points')).toHaveText('7')
+  await page.click('#pickLSB')
+  await expect(page.locator('#points')).toHaveText('8')
+  await expect(page.locator('#feedback')).toContainText('Correct')
+  await page.click('#pickLSB')
+  await expect(page.locator('#points')).toHaveText('8')
+  await page.click('#next')
+  await expect(page.locator('#points')).toHaveText('8')
+  await page.click('#pickUSB')
+  await expect(page.locator('#points')).toHaveText('9')
+  expect(await page.evaluate(() => localStorage.getItem('practice-score'))).toBe('7')
+})
